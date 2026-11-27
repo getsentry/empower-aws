@@ -747,10 +747,10 @@ resource "aws_ecs_task_definition" "traffic" {
   }])
 }
 
-# Paused until closer to re:Invent: set to true and push to start the shopper again.
+# Set to false and push to pause the shopper (it costs about $2.60/day in Bedrock on Sonnet).
 variable "traffic_enabled" {
   type    = bool
-  default = false
+  default = true
 }
 
 resource "aws_ecs_service" "traffic" {
