@@ -1,7 +1,7 @@
 # Empower on AWS
 
 The re:Invent 2026 demo: Empower Plant's storefront and store API on AWS, with a TypeScript
-shopping agent on Amazon Bedrock, traced end to end in Sentry (`sentry-developer-experience`).
+shopping agent on Amazon Bedrock, traced end to end in Sentry (the org set in `sentry.json`).
 
 | Path | What it is |
 | --- | --- |
@@ -20,6 +20,17 @@ marked with `empower-aws:` comments.
 
 Every push to `main` deploys (`ci/on-push.txt`) and reports the result to the `ci-aws`
 Sentry project. Shut everything down after re:Invent with `terraform destroy` in `infra`.
+
+## Which Sentry org gets the data
+
+`sentry.json` lists each org's ingest host and the five projects' IDs and client keys.
+Its `target` picks the org; Terraform and CI both read it, so changing `target` and
+pushing moves everything (agents, store, collector, storefront, CI reports) at once.
+
+To use the `demo` org: add `agent-aws agent-python-aws backend-flask-otlp-aws
+frontend-aws ci-aws` to the `--exclude` list in sentry-demos/empower's
+`.github/workflows/cleanup_projects.yml` first (it deletes every other project in `demo`
+every two hours), then fill in the `demo` projects and set `target` to `demo`.
 
 ## Sentry code mappings (suspect commits)
 

@@ -1,13 +1,16 @@
-"""Send a CI run's result and log tail to Sentry (sentry-developer-experience/ci-aws).
+"""Send a CI run's result and log tail to the ci-aws project in sentry.json's target org.
 
 Lets people without GitHub access read CI output through Sentry.
 Usage: python3 ci/report.py <task> <exit_code> <log_file>
 """
 import json, os, sys, time, urllib.request, uuid
 
-DSN_KEY = "5ec7d1d74026836da662f11cb31943b1"
-HOST = "o4509446862274560.ingest.us.sentry.io"
-PROJECT_ID = "4512404756299776"
+from sentry_target import target
+
+_, _org = target()
+HOST = _org["host"]
+DSN_KEY = _org["projects"]["ci-aws"]["key"]
+PROJECT_ID = _org["projects"]["ci-aws"]["id"]
 
 task, code, log_file = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 with open(log_file, errors="replace") as f:

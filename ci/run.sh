@@ -46,8 +46,8 @@ use_bedrock_role() {
 }
 
 task_spike() {
-  # Public client key for sentry-developer-experience/agent-aws.
-  export SENTRY_DSN="https://473b6873169a9cca336b0c725a0a53a5@o4509446862274560.ingest.us.sentry.io/4512387700883456"
+  SENTRY_DSN="$(python3 ci/sentry_target.py dsn agent-aws)"
+  export SENTRY_DSN
   # Both us. and global. profiles passed a 10-call check; earlier 503s were temporary.
   export MODEL_ID="${MODEL_ID:-global.anthropic.claude-sonnet-5-5}"
   (cd spikes/bedrock-sentry && npm install --no-audit --no-fund --loglevel=error)
@@ -136,14 +136,17 @@ seed_database() {
 
 publish_storefront() {
   local tag="$1"
+  local org dsn
+  org="$(python3 ci/sentry_target.py org)"
+  dsn="$(python3 ci/sentry_target.py dsn frontend-aws)"
   (
     cd services/storefront
     npm ci --no-audit --no-fund --loglevel=error
-    export SENTRY_ORG=sentry-developer-experience REACT_SENTRY_PROJECT=frontend-aws
+    export SENTRY_ORG="$org" REACT_SENTRY_PROJECT=frontend-aws
     envsubst '${SENTRY_ORG} ${REACT_SENTRY_PROJECT}' < config-overrides.js.template > config-overrides.js
     # CI is unset so Create React App doesn't turn lint warnings into errors.
     env -u CI \
-      REACT_APP_DSN="https://9988cd868e2720af66c5b816105af760@o4509446862274560.ingest.us.sentry.io/4512387700817920" \
+      REACT_APP_DSN="$dsn" \
       REACT_APP_RELEASE="$tag" \
       REACT_APP_ENVIRONMENT="aws-demo" \
       REACT_APP_BACKEND_URL_FLASK="/store" \

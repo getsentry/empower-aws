@@ -35,14 +35,18 @@ locals {
   account = data.aws_caller_identity.current.account_id
   azs     = slice(data.aws_availability_zones.available.names, 0, 2)
 
-  # Public client keys (DSNs) for sentry-developer-experience. Not secrets.
-  sentry_org_host  = "o4509446862274560.ingest.us.sentry.io"
-  agent_dsn        = "https://473b6873169a9cca336b0c725a0a53a5@${local.sentry_org_host}/4512387700883456"
+  # Public client keys (DSNs) for the Sentry org in ../sentry.json's "target". Not secrets.
+  # Change "target" there to send the demo to another org; CI reads the same file.
+  sentry          = jsondecode(file("${path.module}/../sentry.json"))
+  sentry_org      = local.sentry.orgs[local.sentry.target]
+  sentry_org_host = local.sentry_org.host
+  sentry_dsn      = { for slug, p in local.sentry_org.projects : slug => "https://${p.key}@${local.sentry_org_host}/${p.id}" }
+  agent_dsn       = local.sentry_dsn["agent-aws"]
   # agent-python-aws: the Python agent (Sentry Python SDK), reached with ?agent=python.
-  agent_python_dsn = "https://fabf8e6470d5017ae371de171ab74c97@${local.sentry_org_host}/4512437399060480"
-  store_dsn        = "https://8e3075bd45125d063b66b5d778aacfcf@${local.sentry_org_host}/4512387700948992"
-  store_project_id = "4512387700948992"
-  store_dsn_key    = "8e3075bd45125d063b66b5d778aacfcf"
+  agent_python_dsn = local.sentry_dsn["agent-python-aws"]
+  store_dsn        = local.sentry_dsn["backend-flask-otlp-aws"]
+  store_project_id = local.sentry_org.projects["backend-flask-otlp-aws"].id
+  store_dsn_key    = local.sentry_org.projects["backend-flask-otlp-aws"].key
   environment      = "aws-demo"
 }
 
@@ -307,7 +311,7 @@ locals {
   db_password_secret = "${aws_db_instance.main.master_user_secret[0].secret_arn}:password::"
 
   collector_config = templatefile("${path.module}/collector.yaml", {
-    otlp_base  = "https://${local.sentry_org_host}/api/${local.store_project_id}/integration/otlp"
+    otlp_base     = "https://${local.sentry_org_host}/api/${local.store_project_id}/integration/otlp"
     sentry_key    = local.store_dsn_key
     rds_log_group = "/aws/rds/instance/${local.name}/postgresql"
     ecs_log_group = aws_cloudwatch_log_group.ecs.name
