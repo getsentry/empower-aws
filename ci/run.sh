@@ -93,6 +93,13 @@ build_and_push() {
   local tag="$1" registry
   registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com"
   aws ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null
+  # Base images come from public.ecr.aws. Anonymous pulls share the runner's IP limit and
+  # fail with 429 "Data limit exceeded"; signed-in pulls count against this account instead.
+  # Public ECR auth only exists in us-east-1, whatever AWS_REGION is.
+  if ! aws ecr-public get-login-password --region us-east-1 \
+      | docker login --username AWS --password-stdin public.ecr.aws >/dev/null; then
+    echo "::warning::Could not sign in to public.ecr.aws; pulling base images anonymously."
+  fi
   for pair in agent:services/agent agent-python:services/agent-python store:services/store seed:db traffic:services/traffic; do
     local name="${pair%%:*}" dir="${pair#*:}"
     docker build --quiet -t "${registry}/empower-aws/${name}:${tag}" "$dir" >/dev/null
