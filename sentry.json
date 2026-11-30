@@ -1,5 +1,5 @@
 {
-  "target": "sentry-developer-experience",
+  "target": "demo",
   "orgs": {
     "sentry-developer-experience": {
       "host": "o4509446862274560.ingest.us.sentry.io",
@@ -13,7 +13,13 @@
     },
     "demo": {
       "host": "o87286.ingest.us.sentry.io",
-      "projects": {}
+      "projects": {
+        "agent-aws": { "id": "4512518302728192", "key": "efb2140f14e0d4942528f70f3c238bf8" },
+        "agent-python-aws": { "id": "4512518302859265", "key": "ee1a513235e6147cd609abab261eb57b" },
+        "backend-flask-otlp-aws": { "id": "4512518302990336", "key": "221135360cc6cf52e43519c2ac2db7fa" },
+        "frontend-aws": { "id": "4512518303055872", "key": "eee61e9307d514cb6e1fb19f188d8a8c" },
+        "ci-aws": { "id": "4512518303186944", "key": "4973597311f5e8d1e412f27808ee88b1" }
+      }
     }
   }
 }
